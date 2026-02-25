@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyse: Der Grönland-USA Konflikt | PB Projekt 2026</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        :root {
+            --primary: #bae6fd;
+            --secondary: #38bdf8;
+            --dark: #020617;
+            --accent: #0ea5e9;
+            --border: rgba(255, 255, 255, 0.15);
+            --bg-card: rgba(15, 23, 42, 0.9);
+            --text-muted: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--dark);
+            color: #e2e8f0;
+            line-height: 1.8;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        header {
+            height: 85vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(rgba(2, 6, 23, 0.4), rgba(2, 6, 23, 0.95)), 
+                        url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h1 {
+            font-size: clamp(2.8rem, 7vw, 5rem);
+            font-weight: 800;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: -0.05em;
+            margin-bottom: 20px;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        header p {
+            font-size: 1.4rem;
+            color: var(--primary);
+            max-width: 900px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        section { padding: 80px 8%; max-width: 1300px; margin: auto; }
+
+        h2 {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            color: white;
+            font-weight: 800;
+            border-left: 8px solid var(--accent);
+            padding-left: 25px;
+            margin-top: 60px;
+        }
+
+        h3 {
+            color: var(--secondary);
+            margin: 35px 0 20px 0;
+            font-size: 1.7rem;
+            font-weight: 700;
+        }
+
+        .content-block {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            padding: 50px;
+            border-radius: 24px;
+            margin-bottom: 50px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+        }
+
+        .map-link {
+            color: var(--secondary);
+            text-decoration: none;
+            border-bottom: 2px dashed var(--secondary);
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .map-link:hover {
+            color: white;
+            border-bottom-style: solid;
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        #realMap {
+            width: 100%;
+            height: 650px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            margin: 30px 0;
+            background: #000;
+            z-index: 10;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 35px;
+            transition: 0.3s;
+        }
+
+        .stat-value { font-size: 3.2rem; font-weight: 800; color: white; display: block; }
+        .stat-label { color: var(--secondary); font-weight: 700; text-transform: uppercase; display: block; margin-bottom: 15px; letter-spacing: 1px; }
+
+        .chronik-item {
+            border-left: 3px solid var(--accent);
+            padding-left: 30px;
+            margin-bottom: 45px;
+            position: relative;
+        }
+
+        .chronik-item::before {
+            content: '';
+            position: absolute;
+            left: -11px;
+            top: 5px;
+            width: 18px;
+            height: 18px;
+            background: var(--accent);
+            border: 4px solid var(--dark);
+            border-radius: 50%;
+        }
+
+        .date-tag { font-weight: 800; color: var(--secondary); font-size: 1.2rem; margin-bottom: 10px; display: block; }
+
+        .tab-bar { display: flex; gap: 12px; margin-bottom: 30px; flex-wrap: wrap; }
+        .tab-item {
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+            font-size: 0.9rem;
+        }
+        .tab-item.active { background: var(--secondary); color: var(--dark); }
+
+        .actor-detail {
+            background: rgba(0,0,0,0.3);
+            padding: 40px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        footer { text-align: center; padding: 80px; opacity: 0.4; font-size: 0.9rem; }
+
+        .solution-card {
+            background: rgba(14, 165, 233, 0.05);
+            border: 1px solid rgba(14, 165, 233, 0.2);
+            padding: 35px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+        }
+
+        .solution-card h4 {
+            color: var(--secondary);
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .solution-card h4::before {
+            content: '⚡';
+            margin-right: 10px;
+        }
+
+        .fazit-box {
+            border: 2px solid var(--secondary);
+            padding: 40px;
+            border-radius: 24px;
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.9));
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Der Arktis-Konflikt</h1>
+    <p>Projektarbeit PB | Grundkurs 12 | Eine multimediale Analyse der geopolitischen Machtverhältnisse und strategischen Interessen.</p>
+</header>
+
+<section>
+    <h2>1. Historischer Kontext</h2>
+    <div class="content-block">
+        <p>Um die heutige Brisanz zu verstehen, muss man die Rolle Grönlands als „Außenposten der Sicherheit“ seit dem 20. Jahrhundert betrachten. Die Insel ist kein isoliertes Land, sondern war schon immer Teil des globalen Schachspiels.</p>
+        
+        <h3>Strategischer Schutzschild (1941-1990)</h3>
+        <p>Nach der Besetzung Dänemarks durch Deutschland 1940 übernahmen die USA die Schutzmachtrolle für Grönland. Im Kalten Krieg wurde die Insel unentbehrlich: Die <span class="map-link" onclick="focusMap('thule')">Thule Air Base</span> (heute Pituffik Space Base) wurde zum nördlichsten Außenposten der USA. Sie diente als Frühwarnsystem gegen sowjetische Atomraketen, die über den Nordpol fliegen würden. Grönland war faktisch die unsichtbare Verteidigungslinie der NATO im Norden.</p>
+        
+        <h3>Emanzipation von Dänemark (1979-2009)</h3>
+        <p>Grönland war jahrhundertelang dänische Kolonie. Durch zähe Verhandlungen erkämpften sich die Inuit schrittweise Autonomie: Erst die „Home Rule“ 1979, dann die umfassende „Self-Rule“ 2009. Heute kontrolliert die Regierung in <span class="map-link" onclick="focusMap('nuuk')">Nuuk</span> ihre Rohstoffe und Justiz selbst, ist aber für die Verteidigung und durch jährliche Subventionen (Blockzuschuss) von ca. 500 Mio. Euro noch eng an Kopenhagen gebunden.</p>
+    </div>
+
+    <h2>2. Geopolitische Karte der Brennpunkte</h2>
+    <div class="content-block">
+        <p>Klicke auf die Markierungen oder nutze die Links im Text, um die strategische Relevanz der Orte zu verstehen.</p>
+        <div id="realMap"></div>
+        <div style="display: flex; justify-content: space-around; flex-wrap: wrap; gap: 15px; margin-top: 20px;">
+            <span style="font-size: 0.9rem;"><b style="color:#ef4444">🔴</b> Militärbasen</span>
+            <span style="font-size: 0.9rem;"><b style="color:#fbbf24">🟡</b> Rohstoffe/Wirtschaft</span>
+            <span style="font-size: 0.9rem;"><b style="color:#22c55e">🟢</b> Politische Zentren</span>
+            <span style="font-size: 0.9rem;"><b style="color:#0ea5e9">🔵</b> Strategische Seewege</span>
+        </div>
+    </div>
+
+    <h2>3. Analyse: Ursachen und Verlauf heute</h2>
+    <div class="content-block">
+        <p>Warum eskaliert die Situation gerade heute so massiv? Der Konflikt ist eine Mischung aus demografischem Wandel, Klimakrise und einem neuen "Wettlauf um Ressourcen".</p>
+        
+        <h3>Ursachen der Eskalation</h3>
+        <p>Die Hauptursache ist der <b>Klimawandel</b>: Das schmelzende Eis legt Bodenschätze frei, die zuvor unzugänglich waren. Gleichzeitig entsteht durch die Eisschmelze die <b>Nordwest-Passage</b>, die den Welthandel revolutionieren könnte. Wer Grönland kontrolliert, kontrolliert das Tor zur Arktis. Ein weiterer Faktor ist die <b>Technologie-Abhängigkeit</b>: Moderne E-Mobilität und KI-Hardware benötigen Seltene Erden – Rohstoffe, die Grönland in riesigen Mengen besitzt (z.B. in <span class="map-link" onclick="focusMap('kvanefjeld')">Kvanefjeld</span>).</p>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Ressourcen-Krieg</span>
+                <span class="stat-value">38,5</span>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-top:10px;">Millionen Tonnen Seltene Erden. Der Schlüssel zur technologischen Unabhängigkeit von China.</p>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Effizienz-Gewinn</span>
+                <span class="stat-value">40%</span>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-top:10px;">Zeitersparnis bei der Arktis-Route im Vergleich zum Suezkanal.</p>
+            </div>
+        </div>
+
+        <h3>Die Lage heute (2024-2026)</h3>
+        <p>Die Arktis ist heute kein Gebiet friedlicher Forschung mehr. Seit dem Ukraine-Krieg ist die diplomatische Kommunikation zwischen der NATO und Russland im Norden fast vollständig zusammengebrochen. Die <span class="map-link" onclick="focusMap('giuk')">GIUK-Lücke</span> wird wieder massiv überwacht. Wir beobachten eine „Hybridisierung“ des Konflikts: Es geht nicht mehr nur um Soldaten, sondern um Cyberangriffe auf grönländische Infrastruktur und den Kampf um Investitionsrechte.</p>
+    </div>
+
+    <h2>4. Akteursanalyse & Denkschulen (Vertiefung)</h2>
+    <div class="content-block">
+        <p style="margin-bottom: 25px;">Welche Akteure bestimmen das Geschehen und welchen politischen Grundüberzeugungen folgen sie? Die Einordnung in Denkschulen hilft, die Logik hinter den Handlungen zu verstehen.</p>
+        <div class="tab-bar">
+            <div class="tab-item active" onclick="switchTab('usa')">USA</div>
+            <div class="tab-item" onclick="switchTab('russland')">Russland</div>
+            <div class="tab-item" onclick="switchTab('china')">China</div>
+            <div class="tab-item" onclick="switchTab('daenemark')">Dänemark</div>
+            <div class="tab-item" onclick="switchTab('inuit')">Inuit</div>
+        </div>
+        <div id="actorBox" class="actor-detail">
+            <h3>Vereinigte Staaten von Amerika</h3>
+            <p><strong>Denkschule: Realismus (Machtpolitik).</strong> Die USA folgen einer klassischen realistischen Sichtweise, nach der das internationale System eine Anarchie ist, in der nur Stärke zählt. Grönland wird als „strategische Tiefe“ betrachtet. <br><br><strong>Handlungslogik:</strong> Die USA müssen verhindern, dass Rivalen (China/Russland) ein Machtvakuum füllen. Ihr Agieren (Kaufangebot, Konsulatseröffnung) dient dem Machterhalt und der Sicherung der Arktis als exklusive Einflusszone. Kooperation wird nur eingegangen, wenn sie den eigenen Sicherheitsinteressen nützt.</p>
+        </div>
+    </div>
+
+    <h2>5. Konkrete Lösungs-Roadmap 2026+</h2>
+    <div class="content-block">
+        <p style="margin-bottom: 30px;">Um eine militärische Eskalation zu verhindern, schlägt diese Analyse drei konkrete, institutionelle Schritte vor:</p>
+        
+        <div class="solution-card">
+            <h4>Institutionelle Reform: Der Arktis-Sicherheitsvertrag</h4>
+            <p><strong>Wer macht was:</strong> Der <b>Arktische Rat</b> (unter Ausschluss Russlands momentan gelähmt) muss durch eine UN-Mandatierte Konferenz ersetzt werden. <br><strong>Ziel:</strong> Verabschiedung eines bindenden „Arctic Treaty“, der die Errichtung neuer Militärbasen nördlich des 66. Breitengrades verbietet. <b>Dänemark</b> und <b>Grönland</b> müssen hier als Mediatoren zwischen den USA und Russland auftreten, um die Arktis als „Low-Tension-Area“ völkerrechtlich zu zementieren.</p>
+        </div>
+
+        <div class="solution-card">
+            <h4>Ökonomische Autarkie: Der Grönland-Treuhandfonds</h4>
+            <p><strong>Wer macht was:</strong> Die <b>Europäische Investitionsbank (EIB)</b> und das <b>grönländische Rohstoffministerium</b> gründen einen Treuhandfonds. <br><strong>Ziel:</strong> Investitionen in Minen wie <span class="map-link" onclick="focusMap('kvanefjeld')">Kvanefjeld</span> werden nicht mehr direkt von Einzelstaaten (USA/China) getätigt, sondern über diesen neutralen Fonds abgewickelt. Dies verhindert politische Erpressbarkeit durch Investoren und garantiert, dass die Gewinne direkt in die grönländische Bildung und Infrastruktur fließen, um die Abhängigkeit vom dänischen Blockzuschuss zu beenden.</p>
+        </div>
+
+        <div class="solution-card">
+            <h4>Klimadiplomatie: Transnationale Forschungszonen</h4>
+            <p><strong>Wer macht was:</strong> Die <b>Inuit Circumpolar Council (ICC)</b> erhält ein Veto-Recht bei allen industriellen Großprojekten in der Arktis. <br><strong>Ziel:</strong> Ausweisung von 30% des arktischen Ozeans als Schutzgebiet, in dem jegliche militärische und kommerzielle Schifffahrt untersagt ist. Dies erzwingt eine wissenschaftliche Zusammenarbeit (Konstruktivismus), bei der Staaten über gemeinsame ökologische Interessen wieder in den Dialog treten müssen.</p>
+        </div>
+    </div>
+
+    <h2>6. Multiperspektivisches Fazit</h2>
+    <div class="fazit-box">
+        <p>Der Grönland-Konflikt ist ein <b>Brennglas der Weltpolitik des 21. Jahrhunderts</b>. Er zeigt das Aufeinandertreffen gegensätzlicher Weltbilder:</p>
+        <ul style="margin: 20px 0; padding-left: 20px;">
+            <li style="margin-bottom: 15px;"><b>Macht vs. Identität:</b> Während die USA und Russland Grönland als strategische Fläche (Realismus) sehen, kämpfen die Inuit um ihre kulturelle Selbstbestimmung (Konstruktivismus).</li>
+            <li style="margin-bottom: 15px;"><b>Ressourcenfluch oder Segen?</b> Die Rohstoffe könnten Grönland reich machen, ziehen aber gleichzeitig gefährliche Großmacht-Rivalitäten an, die die junge Autonomie bedrohen.</li>
+            <li style="margin-bottom: 15px;"><b>Schlussfolgerung:</b> Eine Lösung ist nur möglich, wenn die Arktis nicht als Schlachtfeld, sondern als <b>globales Gemeingut</b> begriffen wird. Grönland darf nicht zum passiven Spielball werden, sondern muss als aktiver, souveräner Partner gestärkt werden.</li>
+        </ul>
+        <p style="text-align: right; font-style: italic; color: var(--secondary);">— Analyseergebnis PB Projekt 2026</p>
+    </div>
+</section>
+
+<footer>
+    <p>Projektarbeit PB | Grundkurs 12 | Stand: Februar 2026</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const map = L.map('realMap').setView([68.0, -40.0], 3);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}').addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png').addTo(map);
+
+    const locations = {
+        thule: { coords: [76.5, -68.7], name: "Thule Air Base (USA)", desc: "Militärischer Außenposten.", color: "#ef4444" },
+        kvanefjeld: { coords: [61.0, -46.0], name: "Kvanefjeld", desc: "Zentrum des Rohstoffstreits.", color: "#fbbf24" },
+        nuuk: { coords: [64.18, -51.72], name: "Nuuk (Hauptstadt)", desc: "Zentrum der Autonomie.", color: "#22c55e" },
+        murmansk: { coords: [68.96, 33.08], name: "Murmansk (Russland)", desc: "Russische Nordflotte.", color: "#ef4444" },
+        giuk: { coords: [63.0, -25.0], name: "GIUK-Lücke", desc: "Strategischer Flaschenhals.", color: "#0ea5e9" }
+    };
+
+    const markers = {};
+    for (const key in locations) {
+        const loc = locations[key];
+        let m;
+        if (key === 'giuk') {
+            m = L.polygon([[60,-43], [64,-22], [58,-5]], {color: loc.color, fillOpacity: 0.3}).addTo(map);
+        } else {
+            m = L.circleMarker(loc.coords, { radius: 10, color: loc.color, fillOpacity: 0.8 }).addTo(map);
+        }
+        m.bindPopup(`<b>${loc.name}</b><br>${loc.desc}`);
+        markers[key] = m;
+    }
+
+    function focusMap(key) {
+        map.flyTo(locations[key].coords, 5, { duration: 2 });
+        setTimeout(() => markers[key].openPopup(), 2000);
+        document.getElementById('realMap').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    const actorData = {
+        usa: { title: "USA", text: "<strong>Denkschule: Realismus (Machtpolitik).</strong> Grönland wird als „Geländegewinn“ oder Pufferzone gesehen. Die USA folgen dem Primat der Sicherheit: Machtvakua dürfen nicht entstehen, daher muss Grönland fest in der Einflusssphäre der USA bleiben, um Russland und China fernzuhalten. <br><br><strong>Handlungslogik:</strong> Die USA handeln rein interessengeleitet. Kooperation (z.B. im Arktischen Rat) wird nur unterstützt, wenn sie die eigene Vormachtstellung nicht gefährdet." },
+        russland: { title: "Russland", text: "<strong>Denkschule: Offensiver Realismus.</strong> Russland sieht die Arktis als seine wirtschaftliche Lebensversicherung. Da sie sich vom Westen eingekreist fühlen, setzen sie auf maximale militärische Abschreckung. <br><br><strong>Handlungslogik:</strong> Jede Handlung der NATO in Grönland wird als direkte Bedrohung wahrgenommen. Russland antwortet mit „Schwertrasseln“ (Militärübungen), um seinen Anspruch auf den Nordpol zu untermauern." },
+        china: { title: "China", text: "<strong>Denkschule: Institutionalismus & Merkantilismus.</strong> China agiert subtiler. Sie versuchen, durch wirtschaftliche Verflechtungen (Investitionen) Abhängigkeiten zu schaffen. <br><br><strong>Handlungslogik:</strong> Sie nutzen internationale Institutionen und Verträge, um sich als „Polarstaat“ zu legitimieren. Ihr Ziel ist nicht die militärische Eroberung, sondern die ökonomische Kontrolle über Ressourcen und Handelswege." },
+        daenemark: { title: "Dänemark", text: "<strong>Denkschule: Liberalismus / Institutionalismus.</strong> Dänemark glaubt an die Macht von Verträgen und internationalen Organisationen. <br><br><strong>Handlungslogik:</strong> Sie versuchen, Grönland in westliche Bündnisse einzubinden, um Stabilität zu garantieren. Dabei stecken sie im Dilemma: Einerseits wollen sie ein guter Partner für die USA sein, andererseits wollen sie Grönland nicht bevormunden, um die eigene post-koloniale Glaubwürdigkeit nicht zu verlieren." },
+        inuit: { title: "Inuit (Grönland)", text: "<strong>Denkschule: Konstruktivismus.</strong> Für die Inuit geht es um soziale Normen, Identität und die Deutungshoheit über das eigene Land. <br><br><strong>Handlungslogik:</strong> Sie fordern, dass Sicherheit nicht nur militärisch (Realismus), sondern menschlich und ökologisch definiert wird („Human Security“). Sie nutzen das globale Interesse, um die Welt daran zu erinnern, dass Grönland kein leeres Eis ist, sondern ein bewohnter Kulturraum." }
+    };
+
+    function switchTab(id) {
+        document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById('actorBox').innerHTML = `<h3>${actorData[id].title}</h3><p>${actorData[id].text}</p>`;
+    }
+</script>
+
+</body>
+</html>
